@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Mitr;src:url(/stage/Mitr-Medium.ttf);font-weight:500}
+@font-face{font-family:Mitr;src:url(/stage/Mitr-SemiBold.ttf);font-weight:600}
+html,body{margin:0;background:#000;overflow:hidden}svg{display:block}
+</style>
+<svg id="v" xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920" text-rendering="geometricPrecision"></svg>
+<script type="module">
+import { picture } from '/stage/picture.js';
+import * as kit from '/stage/kit.js';
+import movie from '/movie.mjs';
+import set from '/set.mjs'; // the character set the film uses, if any
+const film = movie(kit, set ? set(kit).people : {}), v = document.getElementById('v');
+window.ready = (async () => { window.time = await (await fetch('/time.json')).json(); await Promise.all([500, 600].map(w => document.fonts.load(`${w} 60px Mitr`, 'กขab'))); return true; })();
+window.show = (t, label) => { v.innerHTML = picture(film, window.time, t, label); return true; };
+</script>
