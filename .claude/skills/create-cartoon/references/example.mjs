@@ -11,23 +11,23 @@ export default ({ W, H, camera, sky, hills, tree, rain, fog, rect, oval, dot, pa
 
   return {
     title: 'ร่มใบบัว',
-    cast: { narrator: { voice: '', color: '#ffe066' }, ...people },
+    cast: { ...people }, // ฟ้าเป็นทั้งคนเล่า (tell) และคนพูดในฉาก
     sounds: { rain: { make: 'steady soft rain on a quiet road, no thunder', seconds: 10, loop: true }, hop: { make: 'small cute wet cartoon hop, one splash', seconds: 1 } },
     scenes: [
       { id: 'rain', enter: 'fade', ambience: 'rain', // ภาพกว้าง กล้องค่อยๆ เข้าหา
-        script: [['narrator', 'ฝนตกหนักที่สุดในรอบปี แล้วฟ้าก็ลืมเอาร่มมา']],
+        script: [['fah', 'วันที่ฝนตกหนักที่สุดในรอบปี ฉันลืมเอาร่มมา', { tell: 1 }]],
         draw: s => camera({ x: 540, y: ease(s.p, 0, 1, 960, 1080), zoom: ease(s.p, 0, 1, 1, 1.22) }, roadside(s.t) + fah.draw({ x: 500, y: 1560, t: s.t, mood: 'sad', handL: [-138, -570], handR: [138, -570] }) + puddles(s.t)) + rain(s.t) + vignette(.55) },
       { id: 'face', ambience: 'rain', // หน้าใกล้ ตาหันไปหาเสียง
-        script: [['fah', 'รถเมล์ก็ไม่มา ชุดก็เปียก วันนี้แย่ที่สุดเลย'], { sound: 'hop' }, .5],
-        draw: s => { const heard = ease(s.since(0), s.line(0).end - s.line(0).start + .1, s.line(0).end - s.line(0).start + .35); return camera({ x: 540, y: 1060, zoom: 1.9 }, roadside(s.t) + fah.draw({ x: 540, y: 1560, t: s.t, mood: heard > .5 ? 'shock' : 'cry', talk: s.talk('fah'), turn: heard * .7, look: [heard, heard * .8] })) + rain(s.t) + vignette(.55); } },
+        script: [['fah', 'รถเมล์ก็ไม่มา ชุดก็เปียก วันนี้แย่ที่สุดเลย'], { sound: 'hop' }, .5, ['fah', 'แล้วฉันก็ได้ยินเสียงนั้น', { tell: 1 }]],
+        draw: s => { const heard = ease(s.since(0), s.line(0).end - s.line(0).start + .1, s.line(0).end - s.line(0).start + .35); return camera({ x: 540, y: 1060, zoom: 1.9 }, roadside(s.t) + fah.draw({ x: 540, y: 1560, t: s.t, mood: s.telling ? 'scared' : heard > .5 ? 'shock' : 'cry', talk: s.talk('fah'), turn: heard * .7, look: [heard, heard * .8] })) + rain(s.t) + vignette(.55); } },
       { id: 'frog', ambience: 'rain', // มุมต่ำ กบกระโดดเข้ามาแล้วยื่นใบบัว
         script: [.4, ['frog', 'เอานี่ไปสิ บ้านฉันมีเป็นร้อยใบ'], .2],
         draw: s => { const go = ease(s.t, 0, .5), up = pop(s.since(0), .2, .6), x = 600 + (1 - go) * 620; return camera({ x: 600, y: 1390, zoom: 1.45 }, roadside(s.t) + puddles(s.t) + lotus(x + 172 * 1.3, 1590 - (190 + up * 190) * 1.3 - 60, up * .82, -12 + wave(s.t, .4, 3)) + frog.draw({ x, y: 1600, s: 1.3, t: s.t, talk: s.talk('frog'), hop: Math.sin(go * Math.PI) * 170, arm: up })) + rain(s.t) + vignette(.5); } },
       { id: 'share', ambience: 'rain', // ทั้งสองใต้ใบเดียวกัน
-        script: [['fah', 'งั้นมายืนด้วยกันนะ จะได้ไม่เปียกทั้งคู่'], ['frog', 'แต่ฉันเป็นกบนะ'], .7],
-        draw: s => camera({ x: 520, y: 1160, zoom: 1.25 }, roadside(s.t) + puddles(s.t) + fah.draw({ x: 400, y: 1600, t: s.t, mood: s.t > s.line(1).start ? 'laugh' : 'happy', talk: s.talk('fah'), turn: .5, handR: [140, -560] }) + lotus(526, 950, 1.25, 4 + wave(s.t, .25, 2)) + frog.draw({ x: 720, y: 1620, s: .95, t: s.t, talk: s.talk('frog') })) + rain(s.t, 90, .35) + vignette(.4) },
+        script: [['fah', 'งั้นมายืนด้วยกันนะ จะได้ไม่เปียกทั้งคู่'], ['frog', 'แต่ฉันเป็นกบนะ'], .5, ['fah', 'ฉันลืมไปเลยว่ากบชอบฝน', { tell: 1 }], .3],
+        draw: s => camera({ x: 520, y: 1160, zoom: 1.25 }, roadside(s.t) + puddles(s.t) + fah.draw({ x: 400, y: 1600, t: s.t, mood: s.t > s.line(1).start && !s.telling ? 'laugh' : 'happy', talk: s.talk('fah'), turn: .5, handR: [140, -560] }) + lotus(526, 950, 1.25, 4 + wave(s.t, .25, 2)) + frog.draw({ x: 720, y: 1620, s: .95, t: s.t, talk: s.talk('frog') })) + rain(s.t, 90, .35) + vignette(.4) },
       { id: 'sun', enter: 'circle', // แสงเปลี่ยน = เรื่องเปลี่ยน
-        script: [['narrator', 'ตั้งแต่วันนั้น ฟ้าไม่เคยพกร่มอีกเลย'], .9],
+        script: [['fah', 'ตั้งแต่วันนั้น ฉันก็ลืมร่มทุกวัน', { tell: 1 }], .4, ['fah', 'โดยตั้งใจ', { tell: 1 }], .9],
         draw: s => camera({ x: 540, y: 1000, zoom: ease(s.p, 0, 1, 1.25, 1) }, roadside(s.t, 1) + glow(840, 300, 520, '#fff2b8', .9) + dot(840, 300, 100, '#fff6d6') + fah.draw({ x: 400, y: 1590, t: s.t, mood: 'happy', turn: .4, handR: [150 + wave(s.t, 1.6, 30), -640] }) + frog.draw({ x: 720, y: 1610, t: s.t, mood: 'happy', hop: Math.abs(wave(s.t, .9, 90)) })) + vignette(.2) },
     ],
   };

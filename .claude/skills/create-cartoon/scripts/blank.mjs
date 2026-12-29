@@ -9,11 +9,11 @@ export default ({ W, H, camera, sky, rect, oval, dot, path, line, put, words, fa
 
   return {
     title: 'ชื่อหนัง',
-    cast: { narrator: { voice: '' }, ...people },
+    cast: { ...people },
     sounds: {},
     scenes: [
       { id: 'open', enter: 'fade',
-        script: [['narrator', 'ประโยคแรกที่ทำให้คนหยุดดู']],
+        script: [['hero', 'ตัวเอกเล่าประโยคแรกที่ทำให้คนหยุดดู', { tell: 1 }], ['hero', 'บทพูดจริงในฉาก']],
         draw: s => camera({ zoom: ease(s.p, 0, 1, 1, 1.12), t: s.t }, place(s.t) + hero.draw({ x: 540, y: 1520, t: s.t, talk: s.talk('hero') })) + vignette() },
     ],
   };

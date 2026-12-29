@@ -30,7 +30,7 @@ export async function load(file = at('movie.mjs'), using) {
 }
 
 /** The file of a spoken line. Same words, voice and settings = same file, so nothing is ever paid for twice. */
-export const voiceOf = (film, [who, text, o = {}]) => { const c = film.cast[who], settings = { stability: o.stability ?? c.stability ?? .5, speed: o.speed ?? c.speed ?? 1, style: o.style ?? c.style }; return { who, text, voice: c.voice, settings, file: at('voice', hash([c.voice, text, settings]) + '.' + engines[engineOf(c.voice).id].ext) }; };
+export const voiceOf = (film, [who, text, o = {}]) => { const c = o.tell ? { ...film.cast[who], ...film.cast[who].tell } : film.cast[who], settings = { stability: o.stability ?? c.stability ?? .5, speed: o.speed ?? c.speed ?? 1, style: o.style ?? c.style }; return { who, text, voice: c.voice, settings, file: at('voice', hash([c.voice, text, settings]) + '.' + engines[engineOf(c.voice).id].ext) }; };
 /** A sound is { make: 'what it sounds like', seconds } or { file: 'sound/x.mp3' }. */
 export const soundOf = (film, name) => { const s = film.sounds?.[name]; if (!s) throw new Error(`ไม่มีเสียงชื่อ "${name}" ใน sounds`); return { ...s, name, path: s.file ? at(s.file) : at('sound', `${name}-${hash([s.make, s.seconds, s.loop])}.mp3`) }; };
 export const isLine = x => Array.isArray(x);
@@ -53,13 +53,13 @@ function captions(text, charAt, end) {
 /** When everything happens. recorded(line) gives { seconds, chars, mouth }, or null to guess from the length of the text. */
 export function timing(film, recorded) {
   let T = 0, guessed = 0; const sounds = [], scenes = film.scenes.map(scene => {
-    let t = scene.lead ?? .25, after = false; const lines = [];
+    let t = scene.lead ?? .25, after = false, told; const lines = [];
     for (const x of scene.script || []) {
       if (typeof x === 'number') { t += x; after = false; continue; }
       if (!isLine(x)) { sounds.push({ name: x.sound, T: T + t + (x.after || 0), gain: x.gain ?? .8 }); continue; }
-      if (after) t += .16; const text = spoken(x[1]), r = recorded(x); if (!r) guessed++;
+      const tell = !!x[2]?.tell; if (after) t += tell === told ? .16 : .32; told = tell; const text = spoken(x[1]), r = recorded(x); if (!r) guessed++;
       const seconds = r?.seconds ?? Math.max(.7, text.length / 13.5), start = t, charAt = i => start + (r?.chars ? r.chars[Math.min(i, r.chars.length - 1)] : seconds * i / text.length);
-      lines.push({ who: x[0], text, start, end: start + seconds, mouth: r?.mouth ?? Array.from({ length: Math.ceil(seconds * FPS) }, (_, i) => +(.45 + .4 * Math.sin(i * .9)).toFixed(2)), captions: captions(text, charAt, start + seconds + .12) }); t += seconds; after = true;
+      lines.push({ who: x[0], tell, text, start, end: start + seconds, mouth: r?.mouth ?? Array.from({ length: Math.ceil(seconds * FPS) }, (_, i) => +(.45 + .4 * Math.sin(i * .9)).toFixed(2)), captions: captions(text, charAt, start + seconds + .12) }); t += seconds; after = true;
     }
     const dur = Math.round(Math.max(t + (scene.tail ?? .3), scene.min || 0) * FPS) / FPS, out = { id: scene.id, start: +T.toFixed(4), dur, lines }; T += dur; return out;
   });

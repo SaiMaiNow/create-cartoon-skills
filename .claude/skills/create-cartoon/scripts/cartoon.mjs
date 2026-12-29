@@ -62,7 +62,7 @@ const commands = {
   async voices() { const id = args[0]; if (!engines[id]) throw new Error('เลือกบริการเสียง: voices ' + Object.keys(engines).join(' | ')); console.log((await engines[id].list()).map(v => id + ':' + v).join('\n')); },
   async check() {
     const { bad, look, time } = mistakes(); for (const m of bad) console.log('ผิด    ' + m); for (const m of look) console.log('ควรดู  ' + m); if (bad.length) { process.exitCode = 1; return; }
-    console.log(`ยาว ${clock(time.dur)}${time.guessed ? ' (เดาจากบท ' + time.guessed + ' ประโยค)' : ''} ${time.scenes.length} ฉาก`); console.log(time.scenes.map(s => `  ${clock(s.start)}  ${s.dur.toFixed(1)} วิ  ${s.id}`).join('\n'));
+    console.log(`ยาว ${clock(time.dur)}${time.guessed ? ' (เดาจากบท ' + time.guessed + ' ประโยค)' : ''} ${time.scenes.length} ฉาก เล่า ${time.scenes.flatMap(s => s.lines).filter(l => l.tell).length} ประโยค พูด ${time.scenes.flatMap(s => s.lines).filter(l => !l.tell).length} ประโยค`); console.log(time.scenes.map(s => `  ${clock(s.start)}  ${s.dur.toFixed(1)} วิ  ${s.id}`).join('\n'));
     const m = missing(film); if (!m.lines.length && !m.sounds.length) return console.log('เสียงครบแล้ว');
     for (const [id, b] of Object.entries(m.by)) console.log(`ต้องอัดเสียงพูด ${b.lines} ประโยค ${b.letters} ตัวอักษร ${id ? 'ด้วย ' + engines[id].name + (hasKey(id) ? '' : ' (ยังไม่มีคีย์)') : '(ยังไม่ได้เลือกเสียง)'}`);
     if (m.sounds.length) console.log(`เอฟเฟกต์ ${m.sounds.length} เสียง ${hasKey('elevenlabs') ? 'ด้วย ElevenLabs คิดเครดิตแยก' : 'จะถูกข้าม เพราะต้องใช้คีย์ ElevenLabs หรือไฟล์เสียงของผู้ใช้'}`);
