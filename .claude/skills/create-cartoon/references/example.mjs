@@ -12,7 +12,7 @@ export default ({ W, H, camera, sky, hills, tree, rain, fog, rect, oval, dot, pa
   return {
     title: 'ร่มใบบัว',
     cast: { ...people }, // ฟ้าเป็นทั้งคนเล่า (tell) และคนพูดในฉาก
-    sounds: { rain: { make: 'steady soft rain on a quiet road, no thunder', seconds: 10, loop: true }, hop: { make: 'small cute wet cartoon hop, one splash', seconds: 1 } },
+    sounds: { rain: { mixkit: 2393 }, hop: { seconds: .5, make: ({ sine, decay, noise, high }) => { const n = noise(3), wet = high(2500); return t => sine(300 + 700 * t, t) * decay(t, 0, .06) + wet(n()) * decay(t, .16, .03) * .5; } } },
     scenes: [
       { id: 'rain', enter: 'fade', ambience: 'rain', // ภาพกว้าง กล้องค่อยๆ เข้าหา
         script: [['fah', 'วันที่ฝนตกหนักที่สุดในรอบปี ฉันลืมเอาร่มมา', { tell: 1 }]],

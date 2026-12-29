@@ -41,12 +41,16 @@ Skill สำหรับ AI agent ทำหนังการ์ตูน 2D แ
 
 | บริการ | ชื่อคีย์ | จุดเด่น |
 |---|---|---|
-| [ElevenLabs](https://elevenlabs.io/app/settings/api-keys) | `ELEVENLABS_API_KEY` | แสดงอารมณ์ได้มาก และเป็นเจ้าเดียวที่ทำเอฟเฟกต์เสียง แผนฟรีใช้หารายได้ไม่ได้ |
+| [ElevenLabs](https://elevenlabs.io/app/settings/api-keys) | `ELEVENLABS_API_KEY` | แสดงอารมณ์ได้มาก แผนฟรีใช้หารายได้ไม่ได้ |
 | [Google Gemini](https://aistudio.google.com/apikey) | `GEMINI_API_KEY` | สั่งน้ำเสียงเป็นคำพูดได้ มีโควตาฟรี |
 | [Google Cloud](https://console.cloud.google.com/apis/library/texttospeech.googleapis.com) | `GOOGLE_TTS_API_KEY` | เสียงนิ่งเป็นธรรมชาติ เหมาะกับผู้เล่า |
 | [Microsoft Azure](https://portal.azure.com) | `AZURE_SPEECH_KEY` `AZURE_SPEECH_REGION` | อ่านไทยชัด |
 
 ราคา โควตา และเงื่อนไขการใช้เชิงพาณิชย์ ให้ดูจากหน้าเว็บของแต่ละเจ้า
+
+## เอฟเฟกต์เสียง
+
+ฟรีและไม่ต้องใช้คีย์ โหลดจาก [Mixkit](https://mixkit.co/free-sound-effects/) หรือให้ agent สร้างเองด้วยสูตร เสียงของ Mixkit ใช้ในคลิปได้ แต่[ห้ามแจกไฟล์เสียงเดี่ยวๆ](https://mixkit.co/license/modal/sfxFree/)
 
 ## โฟลเดอร์
 

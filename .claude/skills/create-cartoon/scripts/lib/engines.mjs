@@ -29,7 +29,7 @@ const GEMINI = { หญิง: 'Achernar นุ่ม, Aoede สบายๆ, Au
 export const engines = {
   elevenlabs: {
     name: 'ElevenLabs', env: ['ELEVENLABS_API_KEY'], ext: 'mp3', get: 'https://elevenlabs.io/app/settings/api-keys',
-    note: 'แสดงอารมณ์ได้มาก คำบรรยายตรงจังหวะพูดที่สุด และทำเอฟเฟกต์เสียงได้ เสียเครดิต แผนฟรีใช้หารายได้ไม่ได้',
+    note: 'แสดงอารมณ์ได้มาก และคำบรรยายตรงจังหวะพูดที่สุด เสียเครดิต แผนฟรีใช้หารายได้ไม่ได้',
     list: async () => (await eleven('/v2/voices?page_size=100')).voices.map(v => [v.voice_id, v.name, [v.labels?.gender, v.labels?.age, v.labels?.descriptive].filter(Boolean).join(' '), v.category].join(' | ')),
     async speak({ text, voice, o }) {
       const mood = o.style?.split(',')[0].trim(), said = mood ? `[${mood}] ${text}` : text, // one short direction: a list of them makes it say words twice
@@ -71,6 +71,4 @@ export const hasKey = id => engines[id].env.every(n => key(n));
 /** "gemini:Kore" -> { id: 'gemini', voice: 'Kore' } */
 export function engineOf(voice = '') { const id = Object.keys(engines).find(k => voice.startsWith(k + ':')); return { id: id || 'elevenlabs', voice: id ? voice.slice(id.length + 1) : voice }; }
 
-// only ElevenLabs makes sound effects
 export const credits = async () => { const j = await eleven('/v1/user/subscription'); return { left: j.character_limit - j.character_count, plan: j.tier }; };
-export const effect = s => eleven('/v1/sound-generation?output_format=mp3_44100_128', { raw: true, body: { text: s.make, duration_seconds: s.seconds || 2, prompt_influence: .5, ...(s.loop ? { loop: true, model_id: 'eleven_text_to_sound_v2' } : {}) } });

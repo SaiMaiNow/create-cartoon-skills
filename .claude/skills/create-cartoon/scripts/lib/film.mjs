@@ -31,8 +31,8 @@ export async function load(file = at('movie.mjs'), using) {
 
 /** The file of a spoken line. Same words, voice and settings = same file, so nothing is ever paid for twice. */
 export const voiceOf = (film, [who, text, o = {}]) => { const c = o.tell ? { ...film.cast[who], ...film.cast[who].tell } : film.cast[who], settings = { stability: o.stability ?? c.stability ?? .5, speed: o.speed ?? c.speed ?? 1, style: o.style ?? c.style }; return { who, text, voice: c.voice, settings, file: at('voice', hash([c.voice, text, settings]) + '.' + engines[engineOf(c.voice).id].ext) }; };
-/** A sound is { make: 'what it sounds like', seconds } or { file: 'sound/x.mp3' }. */
-export const soundOf = (film, name) => { const s = film.sounds?.[name]; if (!s) throw new Error(`ไม่มีเสียงชื่อ "${name}" ใน sounds`); return { ...s, name, path: s.file ? at(s.file) : at('sound', `${name}-${hash([s.make, s.seconds, s.loop])}.mp3`) }; };
+/** A sound is { mixkit: 1621 }, { make: ({ sine }) => t => sine(400, t), seconds: 2 } or { file: 'sound/x.mp3' }; from and to choose a part of it. */
+export const soundOf = (film, name) => { const s = film.sounds?.[name]; if (!s) throw new Error(`ไม่มีเสียงชื่อ "${name}" ใน sounds`); return { ...s, name, path: s.file ? at(s.file) : at('sound', s.mixkit ? `mixkit-${s.mixkit}.mp3` : `${name}-${hash([String(s.make), s.seconds])}.wav`) }; };
 export const isLine = x => Array.isArray(x);
 export const spoken = text => text.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(); // without [whispers] and the like
 export const everyLine = film => film.scenes.flatMap(s => (s.script || []).filter(isLine));
