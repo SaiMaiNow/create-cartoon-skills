@@ -1,21 +1,30 @@
 // Reads the recorded lines and mixes voices, effects, ambience and music into one track.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { FPS, at, soundOf, voiceOf } from './film.mjs';
+import { FPS, at, soundOf, spoken, voiceOf } from './film.mjs';
 import { ffmpeg } from './machine.mjs';
+import { RATE, extraStart } from './repeat.mjs';
 
-const SR = 44100, memory = {};
+const SR = 44100, memory = {}, starts = {};
 const pcm = f => memory[f] ??= (() => { if (!fs.existsSync(f)) throw new Error('ไม่พบไฟล์เสียง ' + f); const b = execFileSync(ffmpeg(), ['-v', 'error', '-i', f, '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); })();
 const loudness = a => { const w = SR / 20, e = []; for (let i = 0; i + w <= a.length; i += w) { let s = 0; for (let j = i; j < i + w; j++) s += a[j] * a[j]; e.push(Math.sqrt(s / w)); } e.sort((x, y) => x - y); return e[Math.floor(e.length * .9)] || .001; };
 
-/** One recorded line without the silence around it: { seconds, chars, mouth, wave }, or null when it has not been recorded. */
+const firstLetter = said => /^\s*(\[[^\]]*\]\s*)*/.exec(said)[0].length;
+/** Only lines that begin with a direction can have extra speech in front. */
+function startOf(file, said, from) {
+  if (!/^\s*\[/.test(said)) return 0; const b = execFileSync(ffmpeg(), ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 });
+  return extraStart(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))), spoken(said), from?.[firstLetter(said)] ?? null);
+}
+
+/** One recorded line without the silence around it: { seconds, chars, mouth, wave, cut }, or null when it has not been recorded. cut: seconds of extra speech left out at the start. */
 export function recorded(film, line) {
   const v = voiceOf(film, line); if (!fs.existsSync(v.file)) return null;
-  const a = pcm(v.file), top = loudness(a); let i = 0, j = a.length - 1; while (i < j && Math.abs(a[i]) < top * .08) i++; while (j > i && Math.abs(a[j]) < top * .08) j--;
+  let said = '', from = null; try { ({ text: said = '', from = null } = JSON.parse(fs.readFileSync(v.file.replace(/\w+$/, 'json'), 'utf8'))); } catch {}
+  const all = pcm(v.file), cut = line[2]?.cut ?? (starts[v.file] ??= startOf(v.file, said, from)), a = cut ? all.subarray(cut * SR | 0) : all, top = loudness(a); let i = 0, j = a.length - 1; while (i < j && Math.abs(a[i]) < top * .08) i++; while (j > i && Math.abs(a[j]) < top * .08) j--;
   i = Math.max(0, i - SR * .03 | 0); j = Math.min(a.length, j + SR * .08 | 0); const wave = a.slice(i, j), step = SR / FPS, mouth = [];
   for (let k = 0; k < wave.length; k += step) { let s = 0, n = 0; for (let q = k | 0; q < Math.min(wave.length, k + step); q++, n++) s += wave[q] ** 2; mouth.push(+Math.min(1, Math.sqrt(s / n) / top * .8).toFixed(2)); }
-  let chars = null; try { const { text, from } = JSON.parse(fs.readFileSync(v.file.replace(/\w+$/, 'json'), 'utf8')); if (from) { chars = []; let tag = 0, last = ' '; [...Array(text.length).keys()].forEach(k => { const c = text[k]; if (c === '[') tag = 1; const skip = tag || (/\s/.test(c) && /\s/.test(last)); if (c === ']') { tag = 0; return; } if (!skip) { chars.push(Math.max(0, from[k] - i / SR)); last = c; } }); } } catch {}
-  return { seconds: wave.length / SR, chars, mouth, wave, gain: .17 / top };
+  let chars = null; const first = from?.[firstLetter(said)] - cut - i / SR; if (first > -.3 && first < .5) { chars = []; let tag = 0, last = ' '; [...Array(said.length).keys()].forEach(k => { const c = said[k]; if (c === '[') tag = 1; const skip = tag || (/\s/.test(c) && /\s/.test(last)); if (c === ']') { tag = 0; return; } if (!skip) { chars.push(Math.max(0, from[k] - cut - i / SR)); last = c; } }); } // times that do not fit the sound are not used
+  return { seconds: wave.length / SR, chars, mouth, wave, cut, gain: .17 / top };
 }
 
 /** without: names of effects that were never made */

@@ -59,7 +59,7 @@ export function timing(film, recorded) {
       if (!isLine(x)) { sounds.push({ name: x.sound, T: T + t + (x.after || 0), gain: x.gain ?? .8 }); continue; }
       const tell = !!x[2]?.tell; if (after) t += tell === told ? .16 : .32; told = tell; const text = spoken(x[1]), r = recorded(x); if (!r) guessed++;
       const seconds = r?.seconds ?? Math.max(.7, text.length / 13.5), start = t, charAt = i => start + (r?.chars ? r.chars[Math.min(i, r.chars.length - 1)] : seconds * i / text.length);
-      lines.push({ who: x[0], tell, text, start, end: start + seconds, mouth: r?.mouth ?? Array.from({ length: Math.ceil(seconds * FPS) }, (_, i) => +(.45 + .4 * Math.sin(i * .9)).toFixed(2)), captions: captions(text, charAt, start + seconds + .12) }); t += seconds; after = true;
+      lines.push({ who: x[0], tell, text, cut: r?.cut || 0, real: !!r, start, end: start + seconds, mouth: r?.mouth ?? Array.from({ length: Math.ceil(seconds * FPS) }, (_, i) => +(.45 + .4 * Math.sin(i * .9)).toFixed(2)), captions: captions(text, charAt, start + seconds + .12) }); t += seconds; after = true;
     }
     const dur = Math.round(Math.max(t + (scene.tail ?? .3), scene.min || 0) * FPS) / FPS, out = { id: scene.id, start: +T.toFixed(4), dur, lines }; T += dur; return out;
   });

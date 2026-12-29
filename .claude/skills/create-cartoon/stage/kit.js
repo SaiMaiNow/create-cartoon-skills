@@ -149,7 +149,7 @@ export function actor(look, pose = {}) {
   for (const d of [-1, 1]) { // legs
     const hx = d * 46, swing = going ? Math.sin(ph + (d > 0 ? Math.PI : 0)) : 0, up = going ? Math.max(0, Math.cos(ph + (d > 0 ? Math.PI : 0))) * (p.run ? 86 : 38) : 0;
     const fx = p.sit ? d * 74 : hx * (going ? .5 : 1) + swing * (p.run ? 104 : 62), fy = -16 - up, [kx, ky] = p.sit ? [d * 92, hipY + 34] : joint(hx, hipY, fx, fy, 112, going ? -1 : -d * .25), c = d < 0 ? L.bottomColor : dark(L.bottomColor, .12), skin = d < 0 ? L.skin : dark(L.skin, .1), bare = L.bottom !== 'pants' || L.top === 'dress';
-    legs.push(limb([[hx, hipY], [kx, ky], [fx, fy]], bare ? skin : c, bare ? 48 : 62) + (L.bottom === 'shorts' && L.top !== 'dress' ? limb([[hx, hipY], [kx, ky]], c, 70) : '') + path(`M${n(fx - 36)},${n(fy + 18)}Q${n(fx - 40)},${n(fy - 18)} ${n(fx)},${n(fy - 20)}Q${n(fx + 44 + Math.abs(p.turn) * 8)},${n(fy - 14)} ${n(fx + 44)},${n(fy + 18)}Z`, d < 0 ? L.shoes : dark(L.shoes, .1)));
+    legs.push(limb([[hx, hipY], [kx, ky], [fx, fy - (bare ? 6 : 16)]], bare ? skin : c, bare ? 48 : 62) + (L.bottom === 'shorts' && L.top !== 'dress' ? limb([[hx, hipY], [kx, ky]], c, 70) : '') + path(`M${n(fx - 36)},${n(fy + 18)}Q${n(fx - 40)},${n(fy - 18)} ${n(fx)},${n(fy - 20)}Q${n(fx + 44 + Math.abs(p.turn) * 8)},${n(fy - 14)} ${n(fx + 44)},${n(fy + 18)}Z`, d < 0 ? L.shoes : dark(L.shoes, .1)));
   }
   const by = drop + bob; // body and head move together
   for (const [side, d] of [['L', -1], ['R', 1]]) { // arms
@@ -159,7 +159,7 @@ export function actor(look, pose = {}) {
   }
   // head
   const turn = clamp(p.turn, -1, 1), hair = HAIR[L.hair] || {}, hc = L.hairColor, skull = 'M-134,-14C-134,-152 134,-152 134,-14C134,92 72,140 0,140C-72,140 -134,92 -134,-14Z', head = [], curly = L.hair === 'curly';
-  if (hair.back) head.push(put(-turn * 12, 0, path(hair.back, dark(hc, .16))));
+  const behind = hair.back && !p.back ? put(0, -590, put(-turn * 12, 0, path(hair.back, dark(hc, .16))), { rot: p.tilt + wave(p.t, .17, .9) }) : ''; // long hair falls behind the body
   if (curly) head.push(curls([[-130, -40, 58], [-146, 30, 50], [130, -40, 58], [146, 30, 50], [-90, -110, 66], [90, -110, 66], [0, -140, 72]], dark(hc, .14)));
   for (const d of [-1, 1]) head.push(dot(d * 132 - turn * 22, 14, 27, dark(L.skin, .08)));
   head.push(path(skull, L.skin));
@@ -172,7 +172,7 @@ export function actor(look, pose = {}) {
   if (L.hat === 'beanie') head.push(path('M-148,-44C-160,-206 160,-206 148,-44Z', L.hatColor || '#4aa3a2') + rect(-152, -74, 304, 46, dark(L.hatColor || '#4aa3a2', .14), 22) + dot(0, -176, 30, light(L.hatColor || '#4aa3a2', .4)));
 
   const front = !p.back, skirt = L.bottom === 'skirt' && L.top !== 'dress' ? path(`M-108,${-236}L108,${-236}L148,${-124}Q0,-104 -148,-124Z`, L.bottomColor) : '', overhead = ['L', 'R'].filter(s => p['hand' + s] && p['hand' + s][1] < -470);
-  const upper = (front ? '' : arms.L + arms.R) + skirt + rect(-32, -486, 64, 56, dark(L.skin, .16), 24) + clothes(L) + (front ? ['L', 'R'].filter(s => !overhead.includes(s)).map(s => arms[s]).join('') : '') + put(0, -590, head.join(''), { rot: p.tilt + wave(p.t, .17, .9) }) + (front ? overhead.map(s => arms[s]).join('') : '') + (L.wear ? L.wear(front) : '');
+  const upper = behind + (front ? '' : arms.L + arms.R) + skirt + rect(-32, -486, 64, 56, dark(L.skin, .16), 24) + clothes(L) + (front ? ['L', 'R'].filter(s => !overhead.includes(s)).map(s => arms[s]).join('') : '') + put(0, -590, head.join(''), { rot: p.tilt + wave(p.t, .17, .9) }) + (front ? overhead.map(s => arms[s]).join('') : '') + (L.wear ? L.wear(front) : '');
   out.push(put(0, 0, legs.join(''))); out.push(put(0, by, upper, { rot: p.lean + (p.run ? 7 : 0) }));
   const size = p.s * (L.size || 1); return put(p.x, p.y, shadow(0, 6, 150 * (1 - clamp((p.hop || 0) / 500, 0, .6))) + put(0, -(p.hop || 0), out.join('')), { s: size, sx: p.flip ? -1 : 1 });
 }

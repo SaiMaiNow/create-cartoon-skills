@@ -42,6 +42,7 @@ function mistakes() {
   const time = timing(film, l => film.cast[l[0]].voice ? recorded(film, l) : null);
   for (const s of time.scenes) { // draw a few moments without a screen
     for (const p of [0, .03, .25, .5, .75, .99]) try { const art = picture(film, time, s.start + s.dur * p), odd = art.match(/.{0,50}(NaN|undefined|\[object).{0,30}/); if (odd) { bad.push(`ฉาก "${s.id}" วินาทีที่ ${(s.dur * p).toFixed(1)} มีค่าที่คำนวณไม่ได้: ...${odd[0]}...`); break; } } catch (e) { bad.push(e.message); break; }
+    for (const l of s.lines) { const at = `${clock(s.start + l.start)} ${l.text}`, slow = (l.end - l.start) / l.text.length; if (l.cut) look.push(`ตัดเสียงที่พูดเกินมาก่อนประโยค ${l.cut.toFixed(1)} วิ ให้ผู้ใช้ฟังที่ ${at}`); else if (l.real && l.text.length > 12 && slow > .13) look.push(`พูดนานผิดปกติ อาจมีคำซ้ำ ให้ผู้ใช้ฟังที่ ${at}`); }
     if (s.dur > 14) look.push(`ฉาก "${s.id}" ยาว ${s.dur.toFixed(0)} วิ เปลี่ยนมุมหรือแบ่งฉาก`);
   }
   if (time.dur > 180) look.push(`หนังยาว ${clock(time.dur)} เกิน 3 นาที`); return { bad, look, time };
@@ -69,7 +70,7 @@ const commands = {
     if (hasKey('elevenlabs') && (m.by.elevenlabs || m.sounds.length)) { const c = await credits(); console.log(`เครดิต ElevenLabs เหลือ ${c.left} (แผน ${c.plan}) ใช้ราว 1 เครดิตต่อตัวอักษร`); }
   },
   async say() { const [who, text, id] = args; if (!film.cast[who] || !text) throw new Error('ใช้แบบนี้: say ชื่อในcast "ประโยค" [เสียง]'); const v = voiceOf(film, [who, text]), voice = id || v.voice; if (!voice) throw new Error('ยังไม่ได้เลือกเสียง'); const f = at('try', `${who}-${voice.replace(/[^\w-]+/g, '-')}.${engines[engineOf(voice).id].ext}`); await say({ ...v, voice }, f); console.log(f); },
-  async voice() { ready(); const none = Object.entries(film.cast).filter(([k, c]) => !c.voice && everyLine(film).some(l => l[0] === k)); if (none.length) throw new Error('ยังไม่มี voice: ' + none.map(x => x[0]).join(' ')); await record(film); console.log('เสียงพูดครบแล้ว'); },
+  async voice() { ready(); const none = Object.entries(film.cast).filter(([k, c]) => !c.voice && everyLine(film).some(l => l[0] === k)); if (none.length) throw new Error('ยังไม่มี voice: ' + none.map(x => x[0]).join(' ')); await record(film); console.log('เสียงพูดครบแล้ว'); for (const m of mistakes().look) console.log('ควรดู  ' + m); },
   async sheet() { console.log((await sheet(film, ready(), args[0])).join('\n')); },
   async shot() { const time = ready(), list = String(args[0] || 0).split(',').map(Number); fs.mkdirSync(at('shot'), { recursive: true }); const jobs = list.map(T => ({ T, file: at('shot', T + '.jpg') })); await stills(film, time, jobs); console.log(jobs.map(j => j.file).join('\n')); },
   async film() {

@@ -32,7 +32,8 @@ export const engines = {
     note: 'แสดงอารมณ์ได้มาก คำบรรยายตรงจังหวะพูดที่สุด และทำเอฟเฟกต์เสียงได้ เสียเครดิต แผนฟรีใช้หารายได้ไม่ได้',
     list: async () => (await eleven('/v2/voices?page_size=100')).voices.map(v => [v.voice_id, v.name, [v.labels?.gender, v.labels?.age, v.labels?.descriptive].filter(Boolean).join(' '), v.category].join(' | ')),
     async speak({ text, voice, o }) {
-      const said = o.style ? `[${o.style}] ${text}` : text, j = await eleven(`/v1/text-to-speech/${encodeURIComponent(voice)}/with-timestamps?output_format=mp3_44100_128`, { body: { text: said, model_id: 'eleven_v4', language_code: 'th', seed: 11, voice_settings: { stability: o.stability, speed: o.speed } } }), a = j.alignment;
+      const mood = o.style?.split(',')[0].trim(), said = mood ? `[${mood}] ${text}` : text, // one short direction: a list of them makes it say words twice
+        j = await eleven(`/v1/text-to-speech/${encodeURIComponent(voice)}/with-timestamps?output_format=mp3_44100_128`, { body: { text: said, model_id: 'eleven_v4', language_code: 'th', seed: 11, voice_settings: { stability: o.stability, speed: o.speed } } }), a = j.alignment;
       return { audio: Buffer.from(j.audio_base64, 'base64'), said, from: a?.characters?.join('') === said ? a.character_start_times_seconds : null };
     },
   },
